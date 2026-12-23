@@ -1,0 +1,25 @@
+/** Plays offline practice through the real interface: menu -> form -> deploy -> move, shoot, reload. */
+import { launch, serveClient, watch } from './browser.mjs';
+const site = await serveClient(), browser = await launch(), log = [];
+const page = await browser.newPage({ viewport: { width: 1280, height: 720 } }); watch(page, 'practice', log);
+const shot = (n) => page.screenshot({ path: `tests/e2e/output/play-${n}.jpg`, type: 'jpeg', quality: 82 });
+const dbg = () => page.evaluate(() => window.cinder.session?.debug);
+const fail = (m) => { console.error('FAIL:', m); process.exitCode = 1; };
+await page.goto(site.url); await page.waitForSelector('cf-menu main', { timeout: 15000 }); await page.waitForTimeout(900); await shot('menu');
+await page.getByRole('button', { name: 'Practice with Bots' }).click(); await page.waitForTimeout(500); await shot('form');
+await page.getByRole('button', { name: 'Start Practice' }).click();
+await page.waitForSelector('cf-deploy main', { timeout: 15000 }); await page.waitForTimeout(1500); await shot('deploy');
+await page.getByRole('button', { name: 'Deploy', exact: true }).click();
+await page.waitForFunction(() => window.cinder.session.debug.alive, null, { timeout: 15000 }); await page.waitForTimeout(900); await shot('spawn');
+await page.waitForFunction(() => window.cinder.session.debug.phase === 'live', null, { timeout: 15000 });
+const a = await dbg(); await page.keyboard.down('KeyW'); await page.waitForTimeout(1600); await page.keyboard.up('KeyW'); const b = await dbg();
+const moved = Math.hypot(b.pos.x - a.pos.x, b.pos.z - a.pos.z); if (b.alive && moved < 3) fail(`moved only ${moved.toFixed(2)} m`);
+await page.mouse.move(640, 360); await page.mouse.down(); await page.waitForTimeout(60); await shot('fire'); await page.mouse.up(); await page.waitForTimeout(300);
+const c = await dbg(); if (c.alive && c.ammo >= b.ammo) fail(`ammo did not drop (${b.ammo} -> ${c.ammo})`);
+await page.mouse.down({ button: 'right' }); await page.waitForTimeout(500); await shot('ads'); await page.mouse.up({ button: 'right' });
+await page.keyboard.press('KeyR'); await page.waitForTimeout(900); await shot('reload'); await page.waitForTimeout(2600);
+await page.keyboard.down('Tab'); await page.waitForTimeout(300); await shot('score'); await page.keyboard.up('Tab');
+await page.waitForTimeout(5000); await shot('later');
+console.log(JSON.stringify({ moved: +moved.toFixed(2), ammo: [b.ammo, c.ammo], end: await dbg(), fps: await page.evaluate(() => Math.round(window.cinder.fps)) }));
+console.log([...new Set(log)].slice(0, 12).join('\n') || 'no console errors');
+await browser.close(); site.close();

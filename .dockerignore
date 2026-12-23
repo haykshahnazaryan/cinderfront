@@ -1,0 +1,8 @@
+node_modules
+dist
+.angular
+.git
+.env
+.claude
+tests/e2e/output
+*.log

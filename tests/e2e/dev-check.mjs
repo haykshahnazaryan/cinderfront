@@ -1,0 +1,5 @@
+/** With `npm run dev` running: Quick Match must connect to the local server and spawn the player. */
+import { launch, watch } from './browser.mjs';
+const b = await launch(), log = [], p = await b.newPage({ viewport: { width: 1280, height: 720 } }); watch(p, 'dev', log);
+await p.goto('http://localhost:4200/'); await p.waitForSelector('cf-menu main', { timeout: 30000 }); await p.getByRole('button', { name: 'Quick Match' }).click(); await p.waitForSelector('cf-deploy main', { timeout: 25000 }); await p.getByRole('button', { name: 'Auto Assign' }).click();
+const ok = await p.waitForFunction(() => window.cinder.session.debug.alive, null, { timeout: 15000 }).then(() => true, () => false); console.log(ok ? 'ok   Quick Match works in dev' : 'FAIL Quick Match', JSON.stringify(await p.evaluate(() => { const d = window.cinder.session.debug; return { team: d.team, map: window.cinder.world.map.id, others: d.remotes.length, online: window.cinder.session.net.online }; }))); console.log(log.slice(0, 5).join('\n') || 'no console errors'); await b.close(); process.exit(ok ? 0 : 1);

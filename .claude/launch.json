@@ -1,0 +1,4 @@
+{ "version": "0.0.1", "configurations": [
+  { "name": "cinderfront-client", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:client"], "port": 4200 },
+  { "name": "cinderfront-server", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev:server"], "port": 3000 }
+] }

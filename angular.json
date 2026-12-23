@@ -1,0 +1,103 @@
+{
+  "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
+  "version": 1,
+  "cli": {
+    "analytics": false,
+    "packageManager": "npm"
+  },
+  "newProjectRoot": ".",
+  "projects": {
+    "client": {
+      "projectType": "application",
+      "root": "client",
+      "sourceRoot": "client/src",
+      "prefix": "cf",
+      "schematics": {
+        "@schematics/angular:component": {
+          "style": "scss"
+        }
+      },
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": {
+              "base": "dist/client",
+              "browser": ""
+            },
+            "index": "client/src/index.html",
+            "browser": "client/src/main.ts",
+            "tsConfig": "client/tsconfig.app.json",
+            "webWorkerTsConfig": "client/tsconfig.worker.json",
+            "inlineStyleLanguage": "scss",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "assets",
+                "output": "assets",
+                "ignore": [
+                  "**/*.md"
+                ]
+              },
+              {
+                "glob": "favicon.svg",
+                "input": "client/src",
+                "output": "."
+              }
+            ],
+            "styles": [
+              "node_modules/@fontsource/oswald/latin-400.css",
+              "node_modules/@fontsource/oswald/latin-500.css",
+              "node_modules/@fontsource/oswald/latin-600.css",
+              "node_modules/@fontsource/special-elite/latin-400.css",
+              "node_modules/@fontsource/saira-stencil-one/latin-400.css",
+              "client/src/styles.scss"
+            ],
+            "allowedCommonJsDependencies": [
+              "@dimforge/rapier3d-compat"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "optimization": true,
+              "outputHashing": "all",
+              "sourceMap": false,
+              "extractLicenses": true,
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "6MB",
+                  "maximumError": "9MB"
+                }
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "client/src/environments/environment.ts",
+                  "with": "client/src/environments/environment.prod.ts"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true,
+              "extractLicenses": false
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "configurations": {
+            "production": {
+              "buildTarget": "client:build:production"
+            },
+            "development": {
+              "buildTarget": "client:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    }
+  }
+}

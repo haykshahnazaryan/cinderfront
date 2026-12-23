@@ -1,0 +1,28 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"],
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@cf/shared/*": ["shared/src/*"],
+      "@cf/maps": ["maps/src/index.ts"],
+      "@cf/maps/*": ["maps/src/*"],
+      "@cf/weapons": ["weapons/src/index.ts"],
+      "@cf/characters": ["characters/src/index.ts"],
+      "@cf/audio": ["audio/src/index.ts"]
+    }
+  },
+  "include": ["shared/src", "maps/src", "weapons/src", "characters/src", "audio/src", "server/src", "tools/**/*.ts", "tests/**/*.ts"],
+  "exclude": ["node_modules", "dist", "client"]
+}
