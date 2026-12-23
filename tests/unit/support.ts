@@ -16,12 +16,13 @@ export const loadout = { team: 'allies' as const, nation: 'ussr' as const, cls: 
 
 /** Plays a whole match with bots and checks that it ends properly and rolls into the next one. */
 export function playToFinish(mode: ModeId, over: Partial<RoomConfig>) {
-  const { send, of } = recorder(), m = new Match(cfg({ mode, bots: 12, ...over }), send), p = m.addPlayer('Watcher', 'w')!;
+  const { send, of } = recorder(), m = new Match(cfg({ mode, bots: 12, ...over }), send, 1944), p = m.addPlayer('Watcher', 'w')!;
   m.requestLoadout(p.id, { ...loadout, team: 'auto' });
   const t0 = performance.now(); let t = 0;
   for (; t < 30 * 60 * 14 && !of('results').length; t++) m.tick(1 / 30);
+  // Seeded, so match length does not vary between runs or machines.
   const ms = (performance.now() - t0) / t, kills = of<KillMessage>('kill'), res = of<MatchResults>('results')[0], fx = of<FxEvent[]>('fx').flat();
-  console.log(`${mode}/${m.config.map}: ${(t / 30).toFixed(0)}s match, ${kills.length} kills (${kills.filter((k) => k.head).length} head, ${kills.filter((k) => WEAPONS[k.weapon]?.category === 'grenade').length} grenade), ${fx.filter((e) => e[0] === 'f').length} shots, scores ${JSON.stringify(res?.scores)}, winner ${res?.winner} (${res?.reason}), ${ms.toFixed(2)} ms/tick`);
+  console.log(`${mode}/${m.config.map}: ${(t / 30).toFixed(0)}s match, ${kills.length} kills (${kills.filter((k) => k.head).length} head, ${kills.filter((k) => WEAPONS[k.weapon]?.category === 'grenade').length} grenade), ${fx.filter((e) => e[0] === 'f').length} shots, scores ${JSON.stringify(res?.scores)}, winner ${res?.winner} (${res?.reason}), ${ms.toFixed(2)} ms/tick, notices: ${[...new Set(of<string>('notice'))].filter((n) => /Charge|destroyed/.test(n)).join('; ')}`);
   expect(res).toBeDefined(); expect(kills.length).toBeGreaterThan(4); expect(ms).toBeLessThan(12);
   run(m, 16); expect(m.phase).not.toBe('results'); expect(m.roster().every((r) => r.kills <= 1)).toBe(true);
 }

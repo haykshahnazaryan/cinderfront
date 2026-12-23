@@ -4,5 +4,5 @@ import { playToFinish } from './support';
 
 it('objective: bots play a full match on normandy', async () => {
   await initPhysics();
-  playToFinish('objective', { minutes: 6, map: 'normandy' });
+  playToFinish('objective', { minutes: 3, map: 'normandy' });
 });

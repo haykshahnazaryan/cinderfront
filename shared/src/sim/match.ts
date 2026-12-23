@@ -42,12 +42,13 @@ export class Match {
   scores = { allies: 0, axis: 0 }; round = 1;
   readonly players = new Map<number, SimPlayer>();
   map!: MapData; physics!: PhysicsWorld; nav!: NavGrid; mode!: GameMode;
-  stateDirty = true; private rosterDirty = true; private stateAt = 0; private rosterAt = 0; private readonly rng = new Rng(Date.now() & 0xffffffff);
+  stateDirty = true; private rosterDirty = true; private stateAt = 0; private rosterAt = 0; private readonly rng: Rng;
   private grenades: Grenade[] = []; private nextGrenade = 1; private pathBudget = 0;
   private shared: FxEvent[] = []; private readonly personal = new Map<number, FxEvent[]>();
   private readonly events: SimEvent[] = [];
 
-  constructor(readonly config: RoomConfig, private readonly send: Send) { this.timeLeft = config.minutes * 60; this.loadMap(config.map); }
+  /** The same seed, inputs and tick sequence always produce the same match. */
+  constructor(readonly config: RoomConfig, private readonly send: Send, seed = Date.now()) { this.rng = new Rng(seed & 0xffffffff); this.timeLeft = config.minutes * 60; this.loadMap(config.map); }
 
   private loadMap(id: MapId) {
     this.config.map = id;

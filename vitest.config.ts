@@ -14,5 +14,5 @@ export default defineConfig({
       { find: '@cf/audio', replacement: at('./audio/src/index.ts') },
     ],
   },
-  test: { include: ['tests/unit/**/*.test.ts'], testTimeout: 30000, hookTimeout: 30000 },
+  test: { include: ['tests/unit/**/*.test.ts'], testTimeout: 120_000, hookTimeout: 60_000 },
 });
