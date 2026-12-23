@@ -2,6 +2,8 @@
 
 An original WWII multiplayer first-person shooter that runs in the browser. Up to 32 players, three explorable maps, four modes, server-controlled bots, and offline practice.
 
+**[Play in your browser](https://haykshahnazaryan.github.io/cinderfront/)** (practice with bots; online matches need a [server](documentation/DEPLOYMENT.md))
+
 ![Stalingrad](assets/previews/stalingrad.jpg)
 
 Cinderfront has the pace of early-2000s shooters, but it is its own game: the name, maps, models, textures, sounds and music were all made for this project. See [ASSETS.md](documentation/ASSETS.md).
