@@ -2,14 +2,13 @@ name: Deploy client to GitHub Pages
 on:
   push: { branches: [main] }
   workflow_dispatch:
-permissions: { contents: read, pages: write, id-token: write }
+permissions: { contents: read }
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:
-  deploy:
+  build:
     # Off until Pages is enabled: set the repository variable DEPLOY_PAGES to "true", or run it by hand.
     if: ${{ vars.DEPLOY_PAGES == 'true' || github.event_name == 'workflow_dispatch' }}
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: "${{ steps.page.outputs.page_url }}" }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,9 +19,14 @@ jobs:
       - run: node tools/set-server-url.mjs
         env: { SERVER_URL: "${{ vars.SERVER_URL }}" }
       - run: npm run build:client
-      - run: touch dist/client/.nojekyll
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with: { path: dist/client }
+  # A separate job: deploying straight after the upload can run before GitHub lists the artifact.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: "${{ steps.page.outputs.page_url }}" }
+    steps:
       - id: page
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
