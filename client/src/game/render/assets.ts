@@ -22,7 +22,7 @@ export class AssetLibrary {
       if (!m.isMesh) return;
       m.castShadow = m.receiveShadow = true;
       const mat = m.material as THREE.MeshStandardMaterial;
-      if (mat.map) mat.map.anisotropy = 4;
+      for (const t of [mat.map, mat.normalMap]) if (t) t.anisotropy = 8;
       if (mat.name === 'foliage') { mat.alphaTest = 0.4; mat.transparent = false; mat.side = THREE.DoubleSide; }
     });
     // Node names are "<kind>_<id>"; see tools/build-models.ts.
@@ -35,6 +35,12 @@ export class AssetLibrary {
       } else (kind === 'weapon' ? this.weapons : this.soldiers).set(id, n);
     }
     return this;
+  }
+  /** Points metal, leather and helmets at the current map's sky so they have something to reflect. */
+  setEnvironment(tex: THREE.Texture | null, intensity: number) {
+    const seen = new Set<THREE.MeshStandardMaterial>(), visit = (o: THREE.Object3D) => { const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (m && m.name === 'atlas') seen.add(m); };
+    for (const l of this.props.values()) l.forEach(visit); for (const w of this.weapons.values()) w.traverse(visit); for (const s of this.soldiers.values()) s.traverse(visit);
+    for (const m of seen) { m.envMap = tex; m.envMapIntensity = intensity; m.needsUpdate = true; }
   }
   propMeshes(id: PropId): THREE.Mesh[] { return this.props.get(id) ?? []; }
   weapon(model: string): THREE.Object3D {

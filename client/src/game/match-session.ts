@@ -32,7 +32,7 @@ export class MatchSession {
   private world: LoadedWorld | null = null; private vm: ViewModel | null = null; private self: NetSelf | null = null;
   private readonly remotes = new Map<number, Remote>(); private corpses: Corpse[] = []; private readonly nades = new Map<number, { o: THREE.Object3D; to: THREE.Vector3 }>();
   private readonly events: SimEvent[] = []; private out: InputCmd[] = []; private seq = 0; private acc = 0; private alive = false; private deadAt = 0; private killer = 0;
-  private readonly prev = new THREE.Vector3(); private eye = 1.64; private stepDist = 0; private recoilDebt = 0; private roll = 0; private hudT = 0; private indoor = 0; private sky = 1; private skyT = 0; private bobT = 0;
+  private readonly prev = new THREE.Vector3(); private eye = 1.64; private stepDist = 0; private recoilDebt = 0; private roll = 0; private hudT = 0; private indoor = 0; private sky = 1; private skyT = 0; private sunlit = 1; private readonly sunDir = new THREE.Vector3(0, 1, 0); private bobT = 0;
   private readonly free = { pos: new THREE.Vector3(0, 8, 0), target: 0 }; private readonly marks = new Map<string, THREE.Sprite>(); private readonly friend: THREE.SpriteMaterial; private readonly tags = new Map<number, THREE.Sprite>(); private readonly charges = new Map<string, THREE.Object3D>();
   private reloadSound: AudioBufferSourceNode | null = null; private aimName = ''; private aimTeam: HudState['aimTeam'] = ''; private specName = ''; private lastPhase = ''; private clickHeld = false;
   /** Diagnostics for automated tests. */
@@ -62,7 +62,7 @@ export class MatchSession {
   }
   attachWorld(w: LoadedWorld) {
     this.detachWorld(); this.world = w; const a = w.map.atmosphere, r = this.game.renderer; this.predictor = new Predictor(w.physics, this.selfId);
-    this.vm = new ViewModel(r.viewScene, this.game.assets, cropSprite(w.fx.texture, SPR.flash)); this.vm.setLighting(a.hemiSky, a.hemiGround, a.sunColor, a.hemiIntensity, a.sunIntensity);
+    this.vm = new ViewModel(r.viewScene, this.game.assets, cropSprite(w.fx.texture, SPR.flash)); this.sunDir.set(...a.sunDir).normalize(); this.vm.setLighting(a.hemiSky, a.hemiGround, a.sunColor, a.hemiIntensity, a.sunIntensity);
     if (this.config?.mode === 'objective') for (const o of w.map.objectives) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: label(o.id, '#f0c070', true), depthTest: false, transparent: true, opacity: 0.8, fog: false })); s.position.set(o.pos[0], o.pos[1] + 2.4, o.pos[2]); s.renderOrder = 20; this.marks.set(o.id, s); w.view.group.add(s);
       const c = this.game.assets.weapon('charge'); c.position.set(o.pos[0], o.pos[1] + 0.02, o.pos[2]); c.visible = false; this.charges.set(o.id, c); w.view.group.add(c);
@@ -140,7 +140,7 @@ export class MatchSession {
     pr.decay(dt); this.game.renderer.hurt *= Math.exp(-dt * 2.4); this.roll *= Math.exp(-dt * 7);
     this.updateRemotes(dt, cam.position);
     let fp = false; if (this.alive && this.self) { this.firstPerson(dt, cam, pr); fp = true; } else this.spectate(dt, cam);
-    this.updateMarks(cam); if ((this.skyT -= dt) <= 0) { this.skyT = 0.15; let open = 0; for (const [x, z] of [[0, 0], [0.5, 0.2], [-0.4, 0.4], [0.1, -0.6], [-0.5, -0.3]]) { const l = Math.hypot(x, 1, z); if (w.physics.rayDistance(cam.position, { x: x / l, y: 1 / l, z: z / l }, 14) >= 14) open += 0.2; } this.sky = open; }
+    this.updateMarks(cam); if ((this.skyT -= dt) <= 0) { this.skyT = 0.15; let open = 0; for (const [x, z] of [[0, 0], [0.5, 0.2], [-0.4, 0.4], [0.1, -0.6], [-0.5, -0.3]]) { const l = Math.hypot(x, 1, z); if (w.physics.rayDistance(cam.position, { x: x / l, y: 1 / l, z: z / l }, 14) >= 14) open += 0.2; } this.sky = open; const d = this.sunDir; this.sunlit = w.physics.rayDistance(cam.position, d, 90) >= 90 ? 1 : 0; }
     this.indoor += (1 - this.sky - this.indoor) * Math.min(1, dt * 3); this.game.audio.listener(cam, this.indoor);
     if ((this.hudT -= dt) <= 0) { this.hudT = 0.06; this.pushHud(pr); }
     inp.zoom = this.alive ? lerp(1, currentWeapon(pr.body.weapon).adsFov * inp.adsSensitivity * 1.25, pr.body.weapon.ads) : 1; return fp;
@@ -174,7 +174,7 @@ export class MatchSession {
     cam.position.set(lerp(this.prev.x, m.pos.x, k) + pr.error.x, lerp(this.prev.y, m.pos.y, k) + pr.error.y + this.eye - Math.abs(Math.sin(this.bobT)) * 0.035 * amp, lerp(this.prev.z, m.pos.z, k) + pr.error.z);
     const side = (m.vel.x * Math.cos(inp.yaw) - m.vel.z * Math.sin(inp.yaw)) / 5; cam.rotation.set(inp.pitch + r() * 0.08, inp.yaw + Math.cos(this.bobT) * 0.0022 * amp + r() * 0.08, -side * 0.012 + this.roll + r() * 0.06, 'YXZ');
     const fov = viewFov(s.fov, b.weapon) + (m.sprinting ? 3 : 0); if (Math.abs(cam.fov - fov) > 0.01) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 16); cam.updateProjectionMatrix(); }
-    cam.updateMatrixWorld(); this.vm!.update(dt, b.weapon, m, inp.yaw, inp.pitch, this.me?.nation ?? 'us', this.sky);
+    cam.updateMatrixWorld(); this.vm!.setSun(this.sunDir, cam.quaternion, this.sunlit, dt); this.vm!.update(dt, b.weapon, m, inp.yaw, inp.pitch, this.me?.nation ?? 'us', this.sky);
   }
 
   private spectate(dt: number, cam: THREE.PerspectiveCamera) {

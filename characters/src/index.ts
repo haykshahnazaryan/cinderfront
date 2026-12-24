@@ -1,4 +1,5 @@
 import type { Nation } from '@cf/weapons';
+export * from './grips';
 
 export type Team = 'allies' | 'axis';
 export type TeamChoice = Team | 'auto' | 'spectator';
@@ -32,7 +33,7 @@ export const NATIONS: Record<Nation, NationDef> = {
   },
   ussr: {
     id: 'ussr', team: 'allies', label: 'Soviet Union', soldier: 'Soviet soldier',
-    blurb: 'Quilted winter jacket, rolled greatcoat and tall boots.',
+    blurb: 'Quilted winter jacket, canvas rucksack and tall boots.',
     pistol: 'tt33', grenade: 'f1',
     primaries: { rifleman: ['m9130', 'svt40'], assault: ['ppsh'], sniper: ['m9130pu'], support: ['dp27'] },
   },

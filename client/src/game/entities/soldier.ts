@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
-import type { Nation } from '@cf/characters';
+import { GRIPS, gripAxes, gripsFor, type GripId, type Nation } from '@cf/characters';
 import { clamp, lerp, wrapAngle } from '@cf/shared/math';
 import { WEAPONS, type WeaponDef } from '@cf/weapons';
 import type { AssetLibrary } from '../render/assets';
@@ -15,6 +15,8 @@ export interface SoldierInput {
 }
 interface Rig { root: THREE.Object3D; bones: THREE.Bone[]; }
 
+/** Wrist offset and hand orientation for every grip, in weapon space. */
+const HOLD = Object.fromEntries((Object.keys(GRIPS) as GripId[]).map((id) => { const [x, y, z] = gripAxes(GRIPS[id]).map((v) => new THREE.Vector3(...v)); return [id, { wrist: new THREE.Vector3(...GRIPS[id].wrist), q: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)) }]; })) as Record<GripId, { wrist: THREE.Vector3; q: THREE.Quaternion }>;
 const X = new THREE.Vector3(1, 0, 0), T = { a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Vector3(), d: new THREE.Vector3(), e: new THREE.Vector3(), f: new THREE.Vector3(), g: new THREE.Vector3(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), r: new THREE.Quaternion() };
 
 /** Third-person soldier: procedural gait, aim offsets and two-bone IK for legs and both hands. */
@@ -38,9 +40,15 @@ export class SoldierView {
     root.traverse((o) => { const s = o as THREE.SkinnedMesh; if (s.isSkinnedMesh) { bones = s.skeleton.bones; s.frustumCulled = false; s.castShadow = s.receiveShadow = true; } });
     return { root, bones };
   }
+  private hands: THREE.Object3D[] = [];
+  /** Hangs the right pair of sculpted hands on the wrist bones for whatever is being held. */
+  private equipHands(model: string) {
+    for (const h of this.hands) h.removeFromParent(); this.hands = []; const g = gripsFor(model);
+    for (const [id, bone] of [[g.right, B.handR], [g.left ?? 'foreL', B.handL]] as [GripId, number][]) { const h = new THREE.Group(), m = this.assets.weapon(`grip-${id}`); m.position.copy(HOLD[id].wrist).negate(); h.add(m); h.quaternion.copy(HOLD[id].q).invert(); this.hi.bones[bone].add(h); this.hands.push(h); }
+  }
   setWeapon(id: string) {
     if (id === this.gunId) return;
-    this.gunId = id; this.group.remove(this.gun);
+    this.gunId = id; this.equipHands(WEAPONS[id]?.model ?? id); this.group.remove(this.gun);
     const src = this.assets.weapon(WEAPONS[id]?.model ?? id); this.gun = new THREE.Group(); this.gun.add(src); this.group.add(this.gun);
     this.sockets = {}; src.traverse((o) => { if (o.name.startsWith('s-')) this.sockets[o.name.slice(2).replace(/_\d+$/, '')] = o.position.clone(); });
   }
@@ -109,13 +117,13 @@ export class SoldierView {
     if (this.meleeT > 0) { const k = Math.sin(this.meleeT * Math.PI); pos.z -= k * 0.35; pos.x -= k * 0.12; }
     this.gun.position.copy(pos); this.gun.quaternion.copy(rot); this.gun.visible = !(cat === 'grenade' && this.throwT > 0 && this.throwT < 0.55);
     const at = (name: string, off: THREE.Vector3) => off.add(this.sockets[name] ?? T.c.set(0, 0, 0)).applyQuaternion(rot).add(pos);
-    const wristR = at('gripR', new THREE.Vector3(0.01, -0.012, 0.055)), wristL = small ? at('gripL', new THREE.Vector3(-0.035, -0.02, 0.05)) : at('gripL', new THREE.Vector3(-0.02, -0.045, 0.035));
+    const grips = gripsFor(def?.model ?? ''), R = HOLD[grips.right], L = HOLD[grips.left ?? 'foreL'], wristR = at('gripR', R.wrist.clone()), wristL = at('gripL', L.wrist.clone());
     if (rl > 0.01) { const w = Math.sin(performance.now() * 0.006) * 0.5 + 0.5; wristL.lerp(at('gripR', new THREE.Vector3(-0.04, -0.12 - w * 0.12, -0.1)), rl); }
     if (this.throwT > 0) { const k = this.throwT; wristR.lerp(T.d.set(0.3, pivot.y + (k > 0.55 ? 0.3 : 0.12), k > 0.55 ? 0.25 : -0.5), Math.sin(k * Math.PI)); }
     if (hand) wristL.set(-0.2, pivot.y - 0.38, chestP.z - 0.22);
     const sR = b[B.armR].position.clone().applyQuaternion(chestQ).add(chestP), sL = b[B.armL].position.clone().applyQuaternion(chestQ).add(chestP);
-    this.limb(b, B.armR, sR, wristR, UPPER, FORE, new THREE.Vector3(0.55, -0.85, 0.25), chestQ); b[B.handR].quaternion.copy(this.lastQ).invert().multiply(rot).multiply(T.q.setFromEuler(new THREE.Euler(-1.05, 0, 0.12)));
-    this.limb(b, B.armL, sL, wristL, UPPER, FORE, new THREE.Vector3(-0.45, -0.9, 0.05), chestQ); b[B.handL].quaternion.copy(this.lastQ).invert().multiply(rot).multiply(T.q.setFromEuler(new THREE.Euler(hand ? -0.2 : -1.45, 0, -0.5)));
+    this.limb(b, B.armR, sR, wristR, UPPER, FORE, new THREE.Vector3(0.55, -0.85, 0.25), chestQ); b[B.handR].quaternion.copy(this.lastQ).invert().multiply(rot).multiply(R.q);
+    this.limb(b, B.armL, sL, wristL, UPPER, FORE, new THREE.Vector3(-0.45, -0.9, 0.05), chestQ); b[B.handL].quaternion.copy(this.lastQ).invert().multiply(hand ? this.lastQ : rot).multiply(hand ? T.q.identity() : L.q);
     this.muzzle.copy(this.sockets['muzzle'] ?? T.c.set(0, 0, -0.5)).applyQuaternion(rot).add(pos).applyQuaternion(this.group.quaternion).add(this.group.position);
   }
 

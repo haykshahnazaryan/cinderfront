@@ -104,6 +104,12 @@ export class MapView {
     this.group.add(s, s.target);
   }
 
+  /** Prefiltered reflection of this map's sky and ground. */
+  reflections(gl: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
+    const s = new THREE.Scene(), sky = new Sky(this.map.atmosphere), ground = new THREE.Mesh(new THREE.CircleGeometry(40, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(this.map.atmosphere.hemiGround).multiplyScalar(0.55) })); ground.position.y = -0.6; s.add(sky.mesh, ground);
+    const p = new THREE.PMREMGenerator(gl), t = p.fromScene(s, 0.015, 0.1, 100); p.dispose(); sky.dispose(); ground.geometry.dispose(); ground.material.dispose(); return t;
+  }
+
   update(time: number, dt: number, cam: THREE.PerspectiveCamera, height: number) {
     this.sky.update(time);
     this.weather.update(time, cam, height);

@@ -47,7 +47,7 @@ export class Effects {
     const dg = new THREE.PlaneGeometry(1, 1), dc = new THREE.InstancedBufferAttribute(new Float32Array(q.decals), 1); dg.setAttribute('iCell', dc);
     dm.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float iCell;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = (vec2(mod(iCell, 4.0), 3.0 - floor(iCell / 4.0)) + uv) / 4.0;'); };
     this.decals = new THREE.InstancedMesh(dg, dm, q.decals); this.decals.count = 0; this.decals.frustumCulled = false; this.decals.receiveShadow = true; this.decals.renderOrder = 2;
-    this.tMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.022, 0.022, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.2, 1.1), transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }), 48); this.tMesh.count = 0; this.tMesh.frustumCulled = false;
+    this.tMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.012, 0.012, 1), new THREE.MeshBasicMaterial({ color: new THREE.Color(3.2, 2.2, 1.1), transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }), 48); this.tMesh.count = 0; this.tMesh.frustumCulled = false;
     for (let i = 0; i < (q.lights ? 2 : 0); i++) { const l = new THREE.PointLight(0xffa050, 0, 14, 1.6); this.lights.push(l); this.group.add(l); }
     this.group.add(this.decals, this.mesh, this.tMesh);
   }

@@ -12,7 +12,7 @@ import { GameRenderer } from './render/renderer';
 import type { GameSettings, GameUi } from './ui/bridge';
 import { MapView } from './world/map-view';
 
-export interface LoadedWorld { map: MapData; physics: PhysicsWorld; view: MapView; fx: Effects; }
+export interface LoadedWorld { map: MapData; physics: PhysicsWorld; view: MapView; fx: Effects; env: THREE.WebGLRenderTarget; }
 
 /** Top-level engine object: owns the renderer, the loaded world and whichever session is running. */
 export class Game {
@@ -43,12 +43,13 @@ export class Game {
     const map = buildMap(id), physics = new PhysicsWorld(map), view = await MapView.create(map, physics, q, this.assets, (f, l) => { if (run === this.loads) this.ui.loading(0.05 + f * 0.85, l); });
     if (run !== this.loads) { view.dispose(); physics.dispose(); return false; }
     const fx = new Effects(q, physics, map.emitters, map.atmosphere.ground[0] === 'snow'); view.group.add(fx.group);
-    this.world = { map, physics, view, fx }; this.renderer.scene.add(view.group); this.renderer.applyAtmosphere(map.atmosphere); this.audio.physics = physics;
+    const env = view.reflections(this.renderer.gl); this.assets.setEnvironment(env.texture, 0.55); this.renderer.viewScene.environment = env.texture;
+    this.world = { map, physics, view, fx, env }; this.renderer.scene.add(view.group); this.renderer.applyAtmosphere(map.atmosphere); this.audio.physics = physics;
     this.session?.attachWorld(this.world);
     this.ui.loading(0.94, 'Final checks'); view.update(0, 0, this.renderer.camera, 720); await this.renderer.warmUp(); this.ui.loading(1, 'Ready');
     return run === this.loads;
   }
-  private unloadWorld() { const w = this.world; if (!w) return; this.session?.detachWorld(); w.fx.dispose(); w.view.dispose(); w.physics.dispose(); this.world = null; this.audio.physics = null; }
+  private unloadWorld() { const w = this.world; if (!w) return; this.session?.detachWorld(); this.assets.setEnvironment(null, 0); this.renderer.viewScene.environment = null; w.env.dispose(); w.fx.dispose(); w.view.dispose(); w.physics.dispose(); this.world = null; this.audio.physics = null; }
 
   async showMenu(map: MapId) { this.input.enabled = false; this.input.unlock(); this.audio.stopAmbience(); if (this.world?.map.id !== map) await this.loadWorld(map); this.menuT = 0; }
   startMatch(t: Transport): MatchSession { this.endMatch(); this.audio.stopTheme(); return (this.session = new MatchSession(this, t)); }
