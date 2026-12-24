@@ -2,7 +2,7 @@
 
 An original WWII multiplayer first-person shooter that runs in the browser. Up to 32 players, three explorable maps, four modes, server-controlled bots, and offline practice.
 
-**[Play in your browser](https://haykshahnazaryan.github.io/cinderfront/)** (practice with bots; online matches need a [server](documentation/DEPLOYMENT.md))
+**[Play in your browser](https://haykshahnazaryan.github.io/cinderfront/)** online or against bots. The free server sleeps when nobody is playing, so the first online match can take up to two minutes to start.
 
 ![Stalingrad](assets/previews/stalingrad.jpg)
 
