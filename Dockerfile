@@ -14,4 +14,5 @@ COPY --from=build /app/dist/client ./client
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=4s --start-period=20s CMD wget -qO- http://127.0.0.1:${PORT}/health || exit 1
-CMD ["node", "server/main.js"]
+# Live data stays under 100 MB; the cap makes Node collect garbage instead of growing.
+CMD ["node", "--max-old-space-size=192", "--max-semi-space-size=8", "server/main.js"]

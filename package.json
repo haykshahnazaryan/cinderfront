@@ -15,7 +15,7 @@
     "build": "npm run build:client && npm run build:server",
     "build:client": "ng build client --configuration production",
     "build:server": "node server/build.mjs",
-    "start": "node dist/server/main.js",
+    "start": "node --max-old-space-size=192 --max-semi-space-size=8 dist/server/main.js",
     "assets": "npm run models && npm run bake",
     "models": "tsx --tsconfig tsconfig.json tools/build-models.ts",
     "bake": "tsx --tsconfig tsconfig.json tools/bake-lighting.ts",

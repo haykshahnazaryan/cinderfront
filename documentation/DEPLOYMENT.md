@@ -28,6 +28,27 @@ On GitHub's free plan, Pages needs a public repository.
 
 GitHub Pages uses HTTPS, so browsers refuse an unencrypted server. Without `SERVER_URL` the site still works for practice with bots. Adding `?server=https://other.example.com` to the page address connects to a different server.
 
+## Free server on Northflank
+
+Northflank's free Sandbox plan keeps a service running without sleeping and builds straight from the `Dockerfile`. It requires a payment card. Terms change, so check [their pricing](https://northflank.com/pricing) first.
+
+1. Create an account and a project, then create a new **combined service**.
+2. Select this repository and the `main` branch, and choose **Dockerfile** as the build option.
+3. Add these environment variables:
+
+   | Name | Value |
+   | --- | --- |
+   | `CORS_ORIGINS` | `https://your-name.github.io` |
+   | `TRUST_PROXY` | `1` |
+   | `MAX_ROOMS` | `4` |
+
+4. Under Networking, add port `3000` with protocol **HTTP** and public access. HTTPS and an address ending in `.code.run` are created for you.
+5. Under Resources, pick a free option with at least 512 MB of memory and as much CPU as the plan allows.
+6. Add an HTTP health check on port `3000` with the path `/health`, then create the service.
+7. Open `https://<your address>/health`. When it shows `"ready":true`, set that address as the `SERVER_URL` repository variable and run the Pages workflow.
+
+Set a billing alert so an unexpected charge cannot go unnoticed.
+
 ## Server hosting
 
 Any host with long-lived WebSockets works: Render, Railway, Fly.io, or your own machine. Serverless platforms do not.
@@ -35,7 +56,7 @@ Any host with long-lived WebSockets works: Render, Railway, Fly.io, or your own 
 | Setting | Value |
 | --- | --- |
 | Build command | `npm ci && npm run build:server` |
-| Start command | `node dist/server/main.js` |
+| Start command | `npm start` |
 | Health check | `/health` |
 
 Environment variables are listed in [.env.example](../.env.example). `dist/server` is self-contained: copy it anywhere with Node.js and run it.
@@ -76,5 +97,7 @@ server {
 Set `TRUST_PROXY=1` with this setup, so connection limits use the real visitor address. Alternatively set `TLS_CERT` and `TLS_KEY` and Node.js handles TLS itself.
 
 ## Capacity
+
+The server needs 512 MB of memory: loading the maps peaks at about 410 MB, and matches use under 200 MB. The heap caps in the `Dockerfile` and `npm start` keep it there; running `node dist/server/main.js` without them peaks above 600 MB. Every CI run plays a match in a container limited to 512 MB and half a CPU.
 
 `GET /health` reports the smoothed tick time as `tickMs`. Keep it well under 33 ms; above about 20 ms, lower `MAX_ROOMS` or use a faster CPU.

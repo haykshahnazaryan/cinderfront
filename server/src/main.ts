@@ -8,7 +8,7 @@ import { PROTOCOL_VERSION, SERVER_TICK_HZ } from '@cf/shared/constants';
 import { decodeInputs } from '@cf/shared/input';
 import { initPhysics } from '@cf/shared/physics';
 import type { LoadoutRequest } from '@cf/shared/protocol';
-import { getWorld } from '@cf/shared/sim/match';
+import { getWorld, worldLoaded } from '@cf/shared/sim/match';
 import { config } from './config';
 import { RoomManager, type Room } from './rooms';
 import { RateLimit, cleanConfig, cleanNick, cleanToken } from './validate';
@@ -23,7 +23,7 @@ function handle(req: IncomingMessage, res: ServerResponse) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   const json = (code: number, body: unknown) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(body)); };
   if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'Method not allowed' });
-  if (path === '/health') return json(200, { ok: true, protocol: PROTOCOL_VERSION, uptime: Math.round((Date.now() - started) / 1000), rooms: manager.rooms.size, tickMs: Number(manager.load.toFixed(2)) });
+  if (path === '/health') return json(200, { ok: true, ready: MAP_IDS.every(worldLoaded), memoryMb: Math.round(process.memoryUsage.rss() / 1048576), protocol: PROTOCOL_VERSION, uptime: Math.round((Date.now() - started) / 1000), rooms: manager.rooms.size, tickMs: Number(manager.load.toFixed(2)) });
   if (path === '/api/rooms') return json(200, manager.list());
   if (config.clientDir) {
     const root = resolve(config.clientDir); let file: string;
@@ -50,6 +50,7 @@ const perIp = new Map<string, number>();
 const ipOf = (s: Socket) => (config.trustProxy && String(s.handshake.headers['x-forwarded-for'] ?? '').split(',')[0].trim()) || s.handshake.address;
 io.use((s, next) => ((perIp.get(ipOf(s)) ?? 0) >= config.maxPerIp ? next(new Error('Too many connections')) : s.handshake.auth?.['v'] !== PROTOCOL_VERSION ? next(new Error('Client is out of date. Refresh the page.')) : next()));
 
+const STARTING = 'The server is waking up. Try again in a few seconds.';
 type Ack = (r: unknown) => void;
 io.on('connection', (socket) => {
   const ip = ipOf(socket); perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
@@ -67,7 +68,8 @@ io.on('connection', (socket) => {
   socket.on('rooms', (ack: unknown) => { if (guard(ack)) ack(manager.list()); });
   socket.on('create', (raw: unknown, nick: unknown, ack: unknown) => {
     if (!guard(ack)) return;
-    const c = cleanConfig(raw), r = manager.create(c);
+    const c = cleanConfig(raw); if (!worldLoaded(c.map)) return ack({ ok: false, error: STARTING });
+    const r = manager.create(c);
     if (!r) return ack({ ok: false, error: 'The host is at capacity. Try again soon.' });
     enter(r, nick, c.password, null, ack);
   });
@@ -76,7 +78,8 @@ io.on('connection', (socket) => {
   });
   socket.on('quick', (q: { nick?: unknown; map?: unknown } | null, ack: unknown) => {
     if (!guard(ack)) return;
-    const map = MAP_IDS.find((m) => m === q?.map), r = manager.best(map) ?? manager.create(cleanConfig({ name: 'Quick match', map: map ?? MAP_IDS[Math.floor(Math.random() * MAP_IDS.length)], maxPlayers: 16, bots: 9 }));
+    const loaded = MAP_IDS.filter(worldLoaded); if (!loaded.length) return ack({ ok: false, error: STARTING });
+    const map = loaded.find((m) => m === q?.map), r = manager.best(map) ?? manager.create(cleanConfig({ name: 'Quick match', map: map ?? loaded[Math.floor(Math.random() * loaded.length)], maxPlayers: 16, bots: 9 }));
     enter(r, q?.nick, '', null, ack);
   });
   socket.on('leave', () => leave(true));
@@ -97,9 +100,13 @@ io.on('connection', (socket) => {
 });
 
 await initPhysics();
-for (const m of MAP_IDS as MapId[]) getWorld(m); // Build collision and navigation before anyone connects.
-manager.start(io);
 http.listen(config.port, config.host, () => console.log(`Cinderfront server on ${config.tls ? 'https' : 'http'}://${config.host}:${config.port} at ${SERVER_TICK_HZ} Hz, maps: ${MAP_IDS.join(', ')}, origins: ${config.origins.join(', ')}`));
+
+// Listen first, so health checks and early visitors get an answer while a slow host prepares the maps.
+await new Promise((r) => http.once('listening', r));
+for (const m of MAP_IDS as MapId[]) { getWorld(m); await new Promise((r) => setTimeout(r, 20)); }
+manager.start(io);
+console.log(`All maps ready after ${((Date.now() - started) / 1000).toFixed(1)} s`);
 
 const stop = () => { manager.stop(); io.close(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); };
 process.on('SIGTERM', stop); process.on('SIGINT', stop);

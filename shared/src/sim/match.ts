@@ -26,9 +26,11 @@ const worlds = new Map<MapId, World>();
 /** Collision and navigation are immutable, so rooms on the same map share one copy. */
 export function getWorld(id: MapId): World {
   let w = worlds.get(id);
-  if (!w) { const map = buildMap(id), physics = new PhysicsWorld(map); worlds.set(id, (w = { map, physics, nav: new NavGrid(physics) })); }
+  if (!w) { const map = buildMap(id), physics = new PhysicsWorld(map); worlds.set(id, (w = { map, physics, nav: new NavGrid(physics) })); map.solids = []; map.props = []; } // Geometry now lives in the physics world.
   return w;
 }
+
+export const worldLoaded = (id: MapId) => worlds.has(id);
 
 export const publicConfig = (c: RoomConfig): PublicConfig => { const { password, ...rest } = c; return { ...rest, locked: password !== '' }; };
 
