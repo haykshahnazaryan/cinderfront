@@ -28,6 +28,17 @@ On GitHub's free plan, Pages needs a public repository.
 
 GitHub Pages uses HTTPS, so browsers refuse an unencrypted server. Without `SERVER_URL` the site still works for practice with bots. Adding `?server=https://other.example.com` to the page address connects to a different server.
 
+## Free server on Render
+
+`render.yaml` holds every setting, so there is nothing to fill in. Render's free plan gives 512 MB, a tenth of a CPU and 5 GB of traffic a month ([limits](https://render.com/docs/free)). CI plays matches at that size.
+
+1. Create an account at [render.com](https://render.com).
+2. Open the [setup link](https://render.com/deploy?repo=https://github.com/haykshahnazaryan/cinderfront) and apply it. For your own copy, choose **New**, then **Blueprint**, and select your repository. If you host the client elsewhere, change `CORS_ORIGINS` in `render.yaml` first.
+3. When the service is live, open `https://<your address>/health` and wait for `"ready":true`.
+4. Set that address as the `SERVER_URL` repository variable and run the Pages workflow.
+
+The free service sleeps after 15 minutes without players. The next visitor waits up to two minutes while it wakes, and the game tells them so. Matches in progress keep it awake.
+
 ## Free server on Northflank
 
 Northflank's free Sandbox plan keeps a service running without sleeping and builds straight from the `Dockerfile`. It requires a payment card. Terms change, so check [their pricing](https://northflank.com/pricing) first.

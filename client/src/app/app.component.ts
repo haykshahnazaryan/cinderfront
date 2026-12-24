@@ -32,7 +32,7 @@ import { SettingsComponent } from './pages/settings.component';
         <div class="shade"></div>
         @switch (store.screen()) { @case ('menu') { <cf-menu /> } @case ('browser') { <cf-browser /> } @case ('create') { <cf-server-form [practice]="false" /> } @case ('practice') { <cf-server-form [practice]="true" /> } @case ('settings') { <cf-settings (closed)="store.screen.set('menu')" /> } @case ('howto') { <cf-howto /> } }
       }
-      @if (store.loadingView(); as l) { <div class="loading" role="status"><div class="brand">CINDERFRONT</div><div class="bar"><i [style.transform]="'scaleX(' + l.f + ')'"></i></div><p>{{ l.label }}</p></div> }
+      @if (store.loadingView(); as l) { <div class="loading" role="status"><div class="brand">CINDERFRONT</div><div class="bar"><i [style.transform]="'scaleX(' + l.f + ')'"></i></div><p>{{ l.label }}</p>@if (store.waking() && !store.inMatch()) { <button class="cf-btn" (click)="svc.cancelWake()">Cancel</button> }</div> }
     }`,
   styles: `
     :host { position: fixed; inset: 0; } canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
@@ -43,7 +43,7 @@ import { SettingsComponent } from './pages/settings.component';
     .fatal { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; background: #12130d; } .fatal h1 { font-family: var(--stencil); font-weight: 400; }`,
 })
 export class AppComponent {
-  protected readonly store = inject(GameStore); private readonly svc = inject(GameService); protected readonly booted = signal(false); protected readonly failed = signal('');
+  protected readonly store = inject(GameStore); protected readonly svc = inject(GameService); protected readonly booted = signal(false); protected readonly failed = signal('');
   protected readonly explore = new URLSearchParams(location.search).get('explore'); private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   constructor() {
     afterNextRender(async () => {

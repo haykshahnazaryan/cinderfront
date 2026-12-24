@@ -13,7 +13,10 @@ export class SocketTransport extends Transport {
   private session: { roomId: string; token: string; nick: string } | null = null;
   private dropped = false;
 
-  constructor(url: string) {
+  private cancelled = false;
+
+  /** `patient` waits for hosts that sleep when idle; `onWaking` reports how long that has taken. */
+  constructor(private readonly url: string, private readonly patient = false, private readonly onWaking: (seconds: number) => void = () => {}) {
     super();
     this.socket = io(url || undefined, { transports: ['websocket', 'polling'], auth: { v: PROTOCOL_VERSION }, reconnectionDelay: 500, reconnectionDelayMax: 4000, timeout: 6000, autoConnect: false });
     for (const e of SERVER_EVENTS) this.socket.on(e, (...a: unknown[]) => {
@@ -28,8 +31,22 @@ export class SocketTransport extends Transport {
     });
     this.socket.on('connect', () => { if (this.dropped && this.session) void this.rejoin(); this.dropped = false; });
   }
-  connect(): Promise<void> {
-    if (this.socket.connected) return Promise.resolve();
+  /** Polls the health endpoint, which also wakes a sleeping host, until the maps are loaded. */
+  private async wake() {
+    const t0 = performance.now(), seconds = () => (performance.now() - t0) / 1000;
+    while (seconds() < 180) {
+      if (this.cancelled) throw new Error('Cancelled.');
+      const h = await fetch(`${this.url}/health`, { signal: AbortSignal.timeout(10_000) }).then((r) => (r.ok ? (r.json() as Promise<{ ready?: boolean }>) : null), () => null);
+      if (h?.ready) return;
+      this.onWaking(seconds()); await new Promise((r) => setTimeout(r, 1500));
+    }
+    throw new Error('The multiplayer server is not reachable.');
+  }
+  cancel() { this.cancelled = true; }
+
+  async connect(): Promise<void> {
+    if (this.socket.connected) return;
+    if (this.patient) await this.wake();
     return new Promise((ok, fail) => {
       const done = () => { this.socket.off('connect', good); this.socket.off('connect_error', bad); clearTimeout(t); };
       const good = () => { done(); ok(); }, bad = (e: Error) => { done(); this.socket.disconnect(); fail(new Error(/date|many/.test(e.message) ? e.message : 'The multiplayer server is not reachable.')); };

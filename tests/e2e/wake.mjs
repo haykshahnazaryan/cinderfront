@@ -1,0 +1,10 @@
+/** A sleeping host: the page asks to play before the server exists. It must wait, say why, allow cancelling, then join. */
+import { spawn } from 'node:child_process';
+import { launch, serveClient, watch } from './browser.mjs';
+const PORT = 3400 + Math.floor(Math.random() * 90), site = await serveClient(), b = await launch(), log = [], p = await b.newPage({ viewport: { width: 1280, height: 720 } }); watch(p, 'wake', log); let ok = true; const need = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); ok &&= !!c; };
+await p.goto(`${site.url}?server=http://127.0.0.1:${PORT}`); await p.waitForSelector('cf-menu main', { timeout: 20000 });
+const quick = () => p.getByRole('button', { name: 'Quick Match' }).click(), waiting = p.getByText('waking up'); await quick(); need(await waiting.waitFor({ timeout: 9000 }).then(() => true, () => false), 'explains that the server is waking up'); await p.screenshot({ path: 'tests/e2e/output/wake.jpg', type: 'jpeg' });
+await p.getByRole('button', { name: 'Cancel' }).click(); need(await p.getByRole('button', { name: 'Quick Match' }).waitFor({ timeout: 6000 }).then(() => true, () => false), 'cancel returns to the menu');
+await quick(); await waiting.waitFor({ timeout: 9000 }); const s = spawn('node', ['--max-old-space-size=192', '--max-semi-space-size=8', 'dist/server/main.js'], { env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', CORS_ORIGINS: site.url.replace(/\/$/, '') }, stdio: 'ignore' });
+need(await p.waitForSelector('cf-deploy main', { timeout: 30000 }).then(() => true, () => false), 'joins by itself once the server is ready'); await p.getByRole('button', { name: 'Auto Assign' }).click(); need(await p.waitForFunction(() => window.cinder.session.debug.alive, null, { timeout: 15000 }).then(() => true, () => false), 'player spawns');
+console.log([...new Set(log)].filter((l) => !/ERR_CONNECTION_REFUSED/.test(l)).slice(0, 4).join('\n') || 'no unexpected errors'); await b.close(); site.close(); s.kill(); process.exit(ok ? 0 : 1);

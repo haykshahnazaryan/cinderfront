@@ -15,7 +15,7 @@ const HUD: HudState = { hp: 100, ammo: 0, reserve: 0, weaponId: 'm1', slot: 0, g
 @Injectable({ providedIn: 'root' })
 export class GameStore implements GameUi {
   readonly screen = signal<Screen>('menu'); readonly overlay = signal<Overlay>('none');
-  readonly loadingView = signal<{ f: number; label: string } | null>({ f: 0, label: 'Starting' }); readonly error = signal('');
+  readonly loadingView = signal<{ f: number; label: string } | null>({ f: 0, label: 'Starting' }); readonly error = signal(''); readonly waking = signal(false);
   readonly settings = signal<GameSettings>(this.restore());
   readonly selfId = signal(0); readonly config = signal<PublicConfig | null>(null); readonly match = signal<MatchState | null>(null); readonly rosterList = signal<RosterEntry[]>([]);
   readonly hudState = signal<HudState>(HUD); readonly feed = signal<FeedItem[]>([]); readonly chatLog = signal<ChatItem[]>([]); readonly notices = signal<{ key: number; text: string }[]>([]);

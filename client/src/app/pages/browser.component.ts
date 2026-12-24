@@ -9,14 +9,14 @@ import { GameStore } from '../core/store';
   template: `
     <main class="cf-page">
       <h2 class="cf-title">Server Browser</h2>
-      <div class="cf-row"><button class="cf-btn" (click)="refresh()" [disabled]="loading()">{{ loading() ? 'Searching' : 'Refresh' }}</button><button class="cf-btn" (click)="store.screen.set('create')">Create Server</button><label class="cf-check"><input type="checkbox" (change)="hideFull.set($any($event.target).checked)">Hide full</label><label class="cf-check"><input type="checkbox" (change)="hideLocked.set($any($event.target).checked)">Hide passworded</label></div>
+      <div class="cf-row"><button class="cf-btn" (click)="refresh()" [disabled]="loading()">{{ loading() ? (store.waking() ? 'Waking server' : 'Searching') : 'Refresh' }}</button><button class="cf-btn" (click)="store.screen.set('create')">Create Server</button><label class="cf-check"><input type="checkbox" (change)="hideFull.set($any($event.target).checked)">Hide full</label><label class="cf-check"><input type="checkbox" (change)="hideLocked.set($any($event.target).checked)">Hide passworded</label></div>
       <div class="cf-panel list">
         @if (rows().length) {
           <table><thead><tr><th>Server</th><th>Map</th><th>Mode</th><th>Players</th><th>Bots</th><th><span class="sr">Join</span></th></tr></thead><tbody>
             @for (r of rows(); track r.id) { <tr><td><b>{{ r.name }}</b><small>{{ r.id }}{{ r.locked ? ', password' : '' }}{{ r.friendlyFire ? ', friendly fire' : '' }}</small></td><td>{{ map(r) }}</td><td>{{ mode(r) }}</td><td>{{ r.players }} / {{ r.maxPlayers }}</td><td>{{ r.botsNow }}</td>
               <td class="act">@if (r.locked && asking() === r.id) { <input #pw type="password" placeholder="Password" aria-label="Server password" maxlength="32"><button class="cf-btn primary" (click)="join(r.id, pw.value)">Join</button> } @else { <button class="cf-btn" [disabled]="r.players >= r.maxPlayers" (click)="r.locked ? asking.set(r.id) : join(r.id, '')">{{ r.players >= r.maxPlayers ? 'Full' : 'Join' }}</button> }</td></tr> }
           </tbody></table>
-        } @else if (!loading()) { <p class="empty">{{ error() ? 'No connection to the multiplayer server.' : 'No public servers are running. Create one and others will see it here.' }}</p> }
+        } @else if (store.waking()) { <p class="empty">The free server sleeps when nobody is playing. It is waking up now, which can take two minutes.</p> } @else if (!loading()) { <p class="empty">{{ error() ? 'No connection to the multiplayer server.' : 'No public servers are running. Create one and others will see it here.' }}</p> }
       </div>
       <p class="cf-error" role="alert">{{ error() }}</p><div class="cf-row"><button class="cf-btn ghost" (click)="store.screen.set('menu')">Back</button></div>
     </main>`,

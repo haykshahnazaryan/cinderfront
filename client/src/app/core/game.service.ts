@@ -26,12 +26,18 @@ export class GameService {
   private onReady() { if (this.store.inMatch() && this.game.session?.active) { const t = this.store.me()?.team; if (!t || t === 'spectator') this.openDeploy(); else this.resume(); } }
 
   // ---- lobby --------------------------------------------------------------------------------
-  private transport() { return (this.lobby ??= new SocketTransport(this.serverUrl)); }
-  rooms(): Promise<RoomSummary[]> { return this.transport().rooms(); }
+  private transport() {
+    return (this.lobby ??= new SocketTransport(this.serverUrl, environment.production && !!this.serverUrl, (s) => {
+      this.store.waking.set(true); if (this.store.loadingView()) this.store.loading(Math.min(0.95, s / 110), 'The free server is waking up. This can take two minutes.');
+    }));
+  }
+  /** Gives up on a sleeping server and returns to the menu. */
+  cancelWake() { this.lobby?.cancel(); }
+  rooms(): Promise<RoomSummary[]> { return this.transport().rooms().catch((e) => { this.lobby = null; throw e; }).finally(() => this.store.waking.set(false)); }
   /** Starts the session first so the welcome message always finds a listener. */
   private async enter(fn: (t: SocketTransport) => Promise<JoinResult>): Promise<string> {
     const t = this.transport(); this.store.resetMatch(); this.store.online.set(true); this.game.startMatch(t); this.store.loadingView.set({ f: 0, label: 'Contacting headquarters' });
-    try { const r = await fn(t); if (r.ok) { this.store.screen.set('match'); if (!this.store.loadingView()) this.onReady(); return ''; } this.abort(); return r.error; } catch (e) { this.abort(); return e instanceof Error ? e.message : 'Could not reach the server.'; }
+    try { const r = await fn(t); if (r.ok) { this.store.screen.set('match'); if (!this.store.loadingView()) this.onReady(); return ''; } this.abort(); return r.error; } catch (e) { this.abort(); const m = e instanceof Error ? e.message : 'Could not reach the server.'; return m === 'Cancelled.' ? '' : m; } finally { this.store.waking.set(false); }
   }
   private abort() { this.game.endMatch(); this.lobby = null; this.store.loadingView.set(null); void this.game.audio.playTheme(); }
   quick() { return this.enter((t) => t.quick(this.store.settings().nick)); }
