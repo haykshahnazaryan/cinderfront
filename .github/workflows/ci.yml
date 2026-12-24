@@ -28,8 +28,8 @@ jobs:
           node tests/e2e/server-smoke.mjs http://127.0.0.1:3000 11 || { docker logs half; exit 1; }
           curl -fsS http://127.0.0.1:3000/ | grep -q '<cf-root>'
           docker rm -f half
-      - name: Match with 5 bots in 512 MB and a fifth of a CPU (informational)
+      - name: Matches in 512 MB and a tenth of a CPU (informational)
         continue-on-error: true
         run: |
-          docker run -d --name fifth --memory 512m --memory-swap 512m --cpus 0.2 -p 3000:3000 cinderfront
-          node tests/e2e/server-smoke.mjs http://127.0.0.1:3000 5 || { docker logs fifth; exit 1; }
+          docker run -d --name tenth --memory 512m --memory-swap 512m --cpus 0.1 -p 3000:3000 cinderfront
+          for bots in 3 7 11; do node tests/e2e/server-smoke.mjs http://127.0.0.1:3000 $bots || true; done

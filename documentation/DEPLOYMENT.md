@@ -44,7 +44,7 @@ Northflank's free Sandbox plan keeps a service running without sleeping and buil
 
 4. Under Networking, add port `3000` with protocol **HTTP** and public access. HTTPS and an address ending in `.code.run` are created for you.
 5. Under Resources, pick a free option with at least 512 MB of memory and as much CPU as the plan allows.
-6. Add an HTTP health check on port `3000` with the path `/health`, then create the service.
+6. Add an HTTP health check on port `3000` with the path `/health` and an initial delay of 60 seconds (small plans start slowly), then create the service.
 7. Open `https://<your address>/health`. When it shows `"ready":true`, set that address as the `SERVER_URL` repository variable and run the Pages workflow.
 
 Set a billing alert so an unexpected charge cannot go unnoticed.

@@ -1,7 +1,7 @@
 /** node tests/e2e/server-smoke.mjs <url> [bots] : waits until a server is ready, plays a short match against bots and reports its health. */
 import { io } from 'socket.io-client';
 const url = process.argv[2], bots = Number(process.argv[3] ?? 11), t0 = performance.now(), sec = () => ((performance.now() - t0) / 1000).toFixed(1), health = () => fetch(`${url}/health`, { signal: AbortSignal.timeout(4000) }).then((r) => r.json()).catch(() => null);
-let up = 0, h = null; while (performance.now() - t0 < 120000) { h = await health(); if (h && !up) { up = sec(); } if (h?.ready) break; await new Promise((r) => setTimeout(r, 250)); }
+let up = 0, h = null; while (performance.now() - t0 < 200000) { h = await health(); if (h && !up) { up = sec(); } if (h?.ready) break; await new Promise((r) => setTimeout(r, 250)); }
 if (!h?.ready) { console.error('FAIL server never became ready', h); process.exit(1); } console.log(`answered after ${up} s, all maps ready after ${sec()} s, ${h.memoryMb} MB`);
 const s = io(url, { transports: ['websocket'], auth: { v: 1 } }); await new Promise((ok, no) => { s.once('connect', ok); s.once('connect_error', no); }); let snaps = 0, live = 0; s.on('snap', () => { snaps++; }); s.on('state', (m) => { if (m.phase === 'live') live = 1; }); s.on('rtt', (a) => a());
 const r = await s.emitWithAck('create', { name: 'Smoke test', map: 'konigsberg', mode: 'tdm', maxPlayers: 32, minutes: 5, scoreLimit: 100, bots, isPrivate: true }, 'Smoke'); if (!r.ok) { console.error('FAIL', r.error); process.exit(1); } s.emit('loadout', { team: 'auto', nation: 'ussr', cls: 'rifleman', primary: '' });
