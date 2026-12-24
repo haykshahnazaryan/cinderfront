@@ -57,12 +57,15 @@ export class Match {
     const w = getWorld(id); this.map = w.map; this.physics = w.physics; this.nav = w.nav;
     this.mode = createMode(this.config.mode); this.mode.start(this);
     this.scores = { allies: 0, axis: 0 }; this.round = 1; this.timeLeft = this.config.minutes * 60; this.grenades = [];
-    for (const p of this.players.values()) this.fixNation(p);
+    for (const p of this.players.values()) {
+      const before = p.primary; this.fixNation(p);
+      if (!p.bot && p.primary !== before) this.send(p.id, 'notice', `${NATIONS[p.nation].label} fights here. You now carry the ${WEAPONS[p.primary].name}. Press M to change.`);
+    }
   }
   private fixNation(p: SimPlayer) {
     if (p.team === 'spectator') return;
     const allowed: readonly Nation[] = this.map.nations[p.team];
-    if (!allowed.includes(p.nation)) p.nation = this.rng.pick(allowed);
+    if (!allowed.includes(p.nation)) p.nation = p.bot ? this.rng.pick(allowed) : allowed[0];
     p.primary = legalPrimary(p.nation, p.cls, p.primary);
   }
 

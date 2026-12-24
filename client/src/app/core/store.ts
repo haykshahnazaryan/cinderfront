@@ -7,7 +7,7 @@ export type Overlay = 'none' | 'deploy' | 'pause' | 'settings';
 export interface FeedItem { key: number; killer: string; killerTeam: string; victim: string; victimTeam: string; weapon: string; head: boolean; mine: boolean; }
 export interface ChatItem extends ChatMessage { key: number; }
 
-const DEFAULTS: GameSettings = { quality: 'high', fov: 78, sensitivity: 1, adsSensitivity: 0.8, invertY: false, toggleAim: false, viewBob: true, master: 0.8, effects: 0.9, music: 0.55, voice: 0.85, ambience: 0.7, crosshair: '#e9e2c6', nick: '', showFps: false };
+const DEFAULTS: GameSettings = { quality: 'high', fov: 78, sensitivity: 1, adsSensitivity: 0.8, invertY: false, toggleAim: false, wheelSwitch: true, viewBob: true, master: 0.8, effects: 0.9, music: 0.55, voice: 0.85, ambience: 0.7, crosshair: '#e9e2c6', nick: '', showFps: false };
 const KEY = 'cinderfront.settings';
 const HUD: HudState = { hp: 100, ammo: 0, reserve: 0, weaponId: 'm1', slot: 0, grenades: 0, reloading: false, alive: false, respawnIn: 0, frozen: false, scoped: false, prompt: '', use: 0, spectating: '', aimName: '', aimTeam: '' };
 

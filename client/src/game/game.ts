@@ -32,7 +32,7 @@ export class Game {
 
   applySettings(s: GameSettings, first = false) {
     const reload = !first && s.quality !== this.settings.quality; this.settings = { ...s };
-    Object.assign(this.input, { sensitivity: s.sensitivity, adsSensitivity: s.adsSensitivity, invertY: s.invertY, toggleAim: s.toggleAim }); this.audio.setVolumes(s);
+    Object.assign(this.input, { sensitivity: s.sensitivity, adsSensitivity: s.adsSensitivity, invertY: s.invertY, toggleAim: s.toggleAim, wheelSwitch: s.wheelSwitch }); this.audio.setVolumes(s);
     if (reload) { this.renderer.setQuality(QUALITY[s.quality]); if (this.world) void this.loadWorld(this.world.map.id).then(() => this.ui.ready()); }
   }
 

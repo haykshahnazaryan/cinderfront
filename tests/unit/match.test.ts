@@ -59,6 +59,11 @@ describe('server authority', () => {
     m.requestLoadout(b.id, loadout); expect(b.team).toBe('axis'); m.requestLoadout(c.id, loadout); expect(c.team).toBe('allies');
     m.requestLoadout(a.id, { ...loadout, team: 'gods' as never }); expect(a.team).toBe('allies');
   });
+  it('keeps the same kind of gun when the map changes armies, and tells the player', () => {
+    const { send, of } = recorder(), m = new Match(cfg({ scoreLimit: 1, rotation: true, bots: 3 }), send, 7), p = m.addPlayer('A', 'a')!; m.requestLoadout(p.id, loadout); expect(p.primary).toBe('svt40');
+    m.finish('allies', 'test'); run(m, 16); expect(m.config.map).toBe('normandy'); expect(p.nation).toBe('us'); expect(p.primary).toBe('m1'); expect(of<string>('notice').some((n) => n.includes('M1 Rifle'))).toBe(true);
+    const kept = p.primary; for (let i = 0; i < 3; i++) { p.alive = false; p.respawnAt = 0; run(m, 1); expect(p.primary).toBe(kept); expect(p.body.weapon.slots[0].id).toBe(kept); }
+  });
   it('rate-limits and cleans chat', () => {
     const { send, of } = recorder(), m = new Match(cfg(), send), a = m.addPlayer('A', 'a')!;
     for (let i = 0; i < 9; i++) m.chat(a.id, ` hi\u0000\u202e ${i} `, 'all');

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, output } from '@angu
 import type { GameSettings } from '../../game/ui/bridge';
 import { GameService } from '../core/game.service';
 import { GameStore } from '../core/store';
-type Num = 'fov' | 'sensitivity' | 'adsSensitivity' | 'master' | 'effects' | 'music' | 'voice' | 'ambience'; type Bool = 'invertY' | 'toggleAim' | 'viewBob' | 'showFps';
+type Num = 'fov' | 'sensitivity' | 'adsSensitivity' | 'master' | 'effects' | 'music' | 'voice' | 'ambience'; type Bool = 'invertY' | 'toggleAim' | 'wheelSwitch' | 'viewBob' | 'showFps';
 
 @Component({
   selector: 'cf-settings', changeDetection: ChangeDetectionStrategy.OnPush,
@@ -26,6 +26,6 @@ type Num = 'fov' | 'sensitivity' | 'adsSensitivity' | 'master' | 'effects' | 'mu
 export class SettingsComponent {
   readonly inMatch = input(false); readonly closed = output<void>(); private readonly store = inject(GameStore); private readonly svc = inject(GameService); protected readonly s = this.store.settings;
   protected readonly qualities = [{ id: 'low', label: 'Low', note: 'Older laptops' }, { id: 'medium', label: 'Medium', note: 'Shadows, normal maps' }, { id: 'high', label: 'High', note: 'Bloom, colour grade' }, { id: 'ultra', label: 'Ultra', note: 'Strong desktop GPUs' }] as const;
-  protected readonly mouse: [Num, string][] = [['sensitivity', 'Mouse sensitivity'], ['adsSensitivity', 'Aiming sensitivity']]; protected readonly sound: [Num, string][] = [['master', 'Master'], ['effects', 'Weapons and effects'], ['voice', 'Voices'], ['ambience', 'Ambience'], ['music', 'Music']]; protected readonly keys: [Bool, string][] = [['invertY', 'Invert vertical look'], ['toggleAim', 'Toggle aim instead of hold']]; protected readonly view: [Bool, string][] = [['viewBob', 'Camera bob'], ['showFps', 'Show frame rate']];
+  protected readonly mouse: [Num, string][] = [['sensitivity', 'Mouse sensitivity'], ['adsSensitivity', 'Aiming sensitivity']]; protected readonly sound: [Num, string][] = [['master', 'Master'], ['effects', 'Weapons and effects'], ['voice', 'Voices'], ['ambience', 'Ambience'], ['music', 'Music']]; protected readonly keys: [Bool, string][] = [['invertY', 'Invert vertical look'], ['toggleAim', 'Toggle aim instead of hold'], ['wheelSwitch', 'Change weapons by scrolling']]; protected readonly view: [Bool, string][] = [['viewBob', 'Camera bob'], ['showFps', 'Show frame rate']];
   protected save(p: Partial<GameSettings>) { this.store.saveSettings(p); this.svc.applySettings(); } protected num(k: Num, e: Event) { this.save({ [k]: Number((e.target as HTMLInputElement).value) }); } protected flag(k: Bool, e: Event) { this.save({ [k]: (e.target as HTMLInputElement).checked }); }
 }

@@ -26,6 +26,6 @@ export interface GameUi {
   connection(status: 'connected' | 'reconnecting' | 'lost', detail?: string): void;
 }
 export interface GameSettings {
-  quality: 'low' | 'medium' | 'high' | 'ultra'; fov: number; sensitivity: number; adsSensitivity: number; invertY: boolean; toggleAim: boolean; viewBob: boolean;
+  quality: 'low' | 'medium' | 'high' | 'ultra'; fov: number; sensitivity: number; adsSensitivity: number; invertY: boolean; toggleAim: boolean; wheelSwitch: boolean; viewBob: boolean;
   master: number; effects: number; music: number; voice: number; ambience: number; crosshair: string; nick: string; showFps: boolean;
 }

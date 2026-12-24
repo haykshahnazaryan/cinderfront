@@ -1,4 +1,4 @@
-import type { Nation } from '@cf/weapons';
+import { WEAPONS, type Nation } from '@cf/weapons';
 export * from './grips';
 
 export type Team = 'allies' | 'axis';
@@ -60,5 +60,8 @@ export const teamLabel = (t: Team) => (t === 'allies' ? 'Allied Forces' : 'Axis 
 /** Returns a weapon the nation/class pair may legally carry, correcting anything invalid. */
 export function legalPrimary(nation: Nation, cls: ClassId, wanted?: string): string {
   const options = NATIONS[nation].primaries[cls];
-  return wanted && options.includes(wanted) ? wanted : options[0];
+  if (wanted && options.includes(wanted)) return wanted;
+  // Another army: keep the same kind of weapon where it has one.
+  const kind = wanted ? WEAPONS[wanted]?.category : undefined;
+  return options.find((id) => WEAPONS[id].category === kind) ?? options[0];
 }

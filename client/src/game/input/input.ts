@@ -9,10 +9,29 @@ const HELD: Record<string, number> = {
   ShiftLeft: Btn.sprint, ShiftRight: Btn.sprint, KeyR: Btn.reload, KeyG: Btn.grenade, KeyE: Btn.use,
 };
 
+/**
+ * Turns raw scrolling into deliberate weapon changes. A notched wheel sends one event per click;
+ * trackpads and Magic Mice stream dozens of tiny ones, even from a resting finger, so for those
+ * one whole swipe counts as a single step and anything lighter is ignored.
+ */
+export class WheelSteps {
+  private last = -1e9; private sum = 0; private used = false;
+  /** Returns 1 for the next weapon, -1 for the previous one, or 0 for nothing. */
+  step(dx: number, dy: number, time: number): number {
+    if (Math.abs(dx) > Math.abs(dy) || dy === 0) return 0;
+    const gap = time - this.last; this.last = time; if (gap > 170) { this.sum = 0; this.used = false; }
+    // Windows and Linux wheels report 100 or more per click; macOS wheels about 4, never a whole number.
+    if (Math.abs(dy) >= 100 || (!Number.isInteger(dy) && Math.abs(dy) >= 3.9 && gap > 50)) { this.used = true; return Math.sign(dy); }
+    this.sum += dy; if (this.used || Math.abs(this.sum) < 60) return 0;
+    this.used = true; return Math.sign(this.sum);
+  }
+}
+
 /** Keyboard, mouse and Pointer Lock. Knows nothing about the game beyond button bits. */
 export class InputSystem {
   yaw = 0; pitch = 0; slot = 0;
-  sensitivity = 1; adsSensitivity = 0.75; invertY = false; toggleAim = false;
+  sensitivity = 1; adsSensitivity = 0.75; invertY = false; toggleAim = false; wheelSwitch = true;
+  private readonly wheel = new WheelSteps();
   /** Set by the game each frame: scales mouse movement while looking down sights. */
   zoom = 1;
   enabled = false;
@@ -34,7 +53,7 @@ export class InputSystem {
     on(el, 'mousedown', (e: MouseEvent) => this.button(e, true));
     on(document, 'mouseup', (e: MouseEvent) => this.button(e, false));
     on(el, 'contextmenu', (e: Event) => e.preventDefault());
-    on(el, 'wheel', (e: WheelEvent) => { if (this.enabled && this.locked) this.slot = (this.slot + (e.deltaY > 0 ? 1 : 3)) % 4; }, { passive: true });
+    on(el, 'wheel', (e: WheelEvent) => { if (this.enabled && this.locked && this.wheelSwitch) this.slot = (this.slot + this.wheel.step(e.deltaX, e.deltaY, e.timeStamp) + 4) % 4; }, { passive: true });
     on(window, 'blur', () => this.release());
     on(document, 'pointerlockchange', () => { if (!this.locked) this.release(); this.onLockChange(this.locked); });
   }
